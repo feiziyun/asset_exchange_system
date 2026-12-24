@@ -224,7 +224,7 @@ const handleMenuAvatarSelected = async (event: Event) => {
 }
 
 const state = reactive({
-  circleUrl: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
+  circleUrl: '/images/default-avatar.png',
 })
 const { circleUrl } = toRefs(state)
 const route = useRoute()

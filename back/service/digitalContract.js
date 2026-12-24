@@ -129,7 +129,7 @@ async function verifyRemote(plainContract, deliveredCnt, vmId, options = {}) {
     const response = await loggedFetch(`${base.replace(/\/$/, '')}${path}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(60000),
-    });
+    }, 'digital-contract');
     const data = await response.json();
     if (!response.ok) throw new Error(`数字合约服务返回HTTP ${response.status}`);
     return data;

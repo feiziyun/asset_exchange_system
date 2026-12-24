@@ -66,7 +66,7 @@ exports.login = (req, res) => {
   db.query(sql, logInfo.account, (err, results)=>{
     //执行sql语句失败（数据库断开）
     if(err) {
-      console.error('[audit-entry] login database failed', { error: err.message });
+      if (res.locals) res.locals.logError = err;
       return res.cc(err);
     }
     if(results.length !== 1) return res.cc('账号不存在');
@@ -77,7 +77,7 @@ exports.login = (req, res) => {
     const normalizedIdentity = ['buyer', 'seller', 'admin', 'regulator', 'auditor'].includes(rawIdentity)
       ? rawIdentity
       : 'buyer'
-    if (normalizedIdentity === 'auditor') console.info('[audit-entry] auditor login succeeded', {
+    if (normalizedIdentity === 'auditor') require('../service/logger').system('auditor-login', {
       userId: results[0].id,
       target: results[0].auditor_target || null,
     });

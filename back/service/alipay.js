@@ -15,38 +15,24 @@ const sdk = config.appId && config.privateKey && config.alipayPublicKey
   }) : null;
 
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode });
+const isConnectionFailure = (error) => /^(ECONN|EHOST|ENET|EAI_|ENOTFOUND|ETIMEDOUT|ESOCKET|UND_ERR_)/.test(String(error?.code || ''))
+  || /timeout|timed out|network error|socket hang up|fetch failed|dns/i.test(String(error?.message || ''));
 const requireSdk = () => {
-  if (!sdk) throw fail('支付宝沙箱尚未配置', 503);
+  if (!sdk) throw fail('支付宝服务暂不可用，请联系管理员', 503);
   return sdk;
 };
 const amountOf = (order) => (Number(order.deal_price) * Number(order.buy_qty)).toFixed(2);
 const paidTrade = (result) => ['TRADE_SUCCESS', 'TRADE_FINISHED'].includes(result?.tradeStatus || result?.trade_status);
 
 async function execAlipay(method, params) {
-  const outTradeNo = params.bizContent?.out_trade_no;
+  const finish = require('./httpLogger').startCall('alipay', method, config.gateway, params.bizContent);
   try {
     const result = await requireSdk().exec(method, params);
-    console.info('[alipay] gateway response', {
-      method,
-      outTradeNo,
-      appId: config.appId,
-      gateway: config.gateway,
-      code: result?.code,
-      msg: result?.msg,
-      subCode: result?.subCode ?? result?.sub_code,
-      subMsg: result?.subMsg ?? result?.sub_msg,
-      tradeStatus: result?.tradeStatus ?? result?.trade_status,
-      totalAmount: result?.totalAmount ?? result?.total_amount,
-    });
+    finish({ data: result });
     return result;
   } catch (error) {
-    console.error('[alipay] gateway request failed', {
-      method,
-      outTradeNo,
-      appId: config.appId,
-      gateway: config.gateway,
-      message: error?.message,
-    });
+    finish({ error, status: error.response?.status, data: error.response?.data ?? error.data ?? error.result });
+    if (isConnectionFailure(error)) throw fail('支付宝服务暂不可用，请联系管理员', 503);
     throw error;
   }
 }

@@ -25,6 +25,9 @@
         <el-table-column label="身份" width="96">
           <template #default="{ row }">{{ identityLabel(row.identity) }}</template>
         </el-table-column>
+        <el-table-column v-if="selectedType === 'buyer' || selectedType === 'all' || selectedType === 'ordinary'" prop="balance" label="钱包余额（元）" width="130">
+          <template #default="{ row }">{{ Number(row.balance || 0).toFixed(2) }}</template>
+        </el-table-column>
         <el-table-column label="状态" width="96">
           <template #default="{ row }">
             <AdminStatus :label="row.status === 0 ? '正常' : '冻结'" :tone="row.status === 0 ? 'success' : 'danger'" />
@@ -40,6 +43,7 @@
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button link type="primary" size="small" @click="handleViewDetail(row)">查看详情</el-button>
+              <el-button v-if="row.identity === 'buyer'" link type="success" size="small" @click="openWalletCredit(row)">钱包充值</el-button>
               <el-button link type="primary" size="small" :disabled="row.identity === 'admin' || updatingRoleId === row.id" @click="openRoleEditor(row)">更改用户身份</el-button>
               <el-button link :type="row.status === 0 ? 'danger' : 'success'" size="small" :disabled="row.identity === 'admin'" @click="handleToggleStatus(row)">{{ row.status === 0 ? '冻结' : '解冻' }}</el-button>
             </div>
@@ -76,6 +80,18 @@
         <el-descriptions-item label="创建时间">{{ formatDateTime(currentDetail.create_time) }}</el-descriptions-item>
         <el-descriptions-item label="更新时间">{{ formatDateTime(currentDetail.update_time) }}</el-descriptions-item>
       </el-descriptions>
+    </el-dialog>
+
+    <el-dialog v-model="walletCreditVisible" title="买家钱包充值" width="420px" @closed="walletCreditAmount = ''">
+      <el-form label-width="90px" @submit.prevent>
+        <el-form-item label="买家账号"><el-input :model-value="walletCreditBuyer?.account || ''" disabled /></el-form-item>
+        <el-form-item label="当前余额"><el-input :model-value="Number(walletCreditBuyer?.balance || 0).toFixed(2) + ' 元'" disabled /></el-form-item>
+        <el-form-item label="充值金额"><el-input v-model="walletCreditAmount" type="number" min="0.01" max="1000000" step="0.01" placeholder="请输入金额（元）" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="walletCreditVisible = false">取消</el-button>
+        <el-button type="primary" :loading="walletCrediting" @click="submitWalletCredit">确认充值</el-button>
+      </template>
     </el-dialog>
 
     <el-dialog v-model="createDialogVisible" title="新增用户" width="460px" @closed="resetCreateForm">
@@ -149,7 +165,7 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createUser, getUserList, updateUserStatus, updateUserIdentity, getAuditNodes } from '@/api/admin'
+import { createUser, getUserList, updateUserStatus, updateUserIdentity, getAuditNodes, creditBuyerWallet } from '@/api/admin'
 import AdminAuditNodes from '@/views/admin/auditNodes/index.vue'
 import AdminStatus from '@/components/AdminStatus.vue'
 import { formatDateTime } from '@/utils/dateTime'
@@ -212,6 +228,10 @@ const updatingRoleId = ref('')
 const auditNodes = ref([])
 const roleDialogVisible = ref(false)
 const roleEdit = ref({ id: 0, account: '', identity: '', auditor_target: '' })
+const walletCreditVisible = ref(false)
+const walletCreditBuyer = ref(null)
+const walletCreditAmount = ref('')
+const walletCrediting = ref(false)
 let userListRequestId = 0
 const nodeLabel = (node) => `${node.node_name || node.node_id}${node.online ? '' : '（离线）'}`
 const targetLabel = (target) => {
@@ -335,6 +355,32 @@ const handlePageSizeChange = () => {
 const handleViewDetail = (row) => {
   currentDetail.value = row
   detailDialogVisible.value = true
+}
+
+const openWalletCredit = (row) => {
+  walletCreditBuyer.value = row
+  walletCreditAmount.value = ''
+  walletCreditVisible.value = true
+}
+
+const submitWalletCredit = async () => {
+  const amount = String(walletCreditAmount.value || '').trim()
+  if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(amount) || Number(amount) <= 0 || Number(amount) > 1000000) {
+    ElMessage.warning('请输入0.01至1000000元之间的有效金额，最多两位小数')
+    return
+  }
+  walletCrediting.value = true
+  try {
+    const response = await creditBuyerWallet(walletCreditBuyer.value.id, amount)
+    if (response.data.status !== 0) throw new Error(response.data.message || '钱包充值失败')
+    ElMessage.success(`充值成功，当前余额 ¥${response.data.data.balance}`)
+    walletCreditVisible.value = false
+    await fetchUserList()
+  } catch (error) {
+    ElMessage.error(error?.response?.data?.message || error?.message || '钱包充值失败')
+  } finally {
+    walletCrediting.value = false
+  }
 }
 
 const handleToggleStatus = async (row) => {

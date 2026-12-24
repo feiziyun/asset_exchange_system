@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
     res.set('X-Content-Type-Options', 'nosniff');
     return res.end(bytes);
   } catch (error) {
-    console.error('查询资产图片失败:', error.message);
+    require('./logger').failure('asset-picture', error);
     return res.status(500).json({ error: '图片查询失败' });
   }
 };

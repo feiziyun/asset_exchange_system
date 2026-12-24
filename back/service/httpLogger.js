@@ -1,183 +1,114 @@
 const axios = require('axios');
-const fs = require('fs');
-const path = require('path');
+const { randomUUID } = require('node:crypto');
+const logger = require('./logger');
 
-const MAX_LOG_LENGTH = 1200;
-const LOG_DIR = process.env.EXTERNAL_LOG_DIR || path.resolve(__dirname, '../logs');
-const SENSITIVE_KEYS = new Set([
-  'authorization',
-  'password',
-  'secret',
-  'client_secret',
-  'private_key',
-  'privatekey',
-  'pem',
-  'key',
-  'signature',
-  'access_token',
-  'refresh_token',
-  'download_token',
-  'notify_client_secret',
-]);
+function businessFailure(context, body, url) {
+  if (context === 'hub-launch' && url.endsWith('/launches')) return !body?.ticket || !body?.entry_url;
+  if (context === 'hub-directory') return !Array.isArray(body?.nodes);
+  if (context === 'pcp' && /\/(he|pre|fl)\/contract$/.test(url) &&
+      !(body?.data?.pcc_contract_id || body?.pcc_contract_id || body?.data?.contract_id || body?.contract_id)) return true;
+  if (context === 'certificate-generate' && body && typeof body === 'object') {
+    return Boolean(body.warning) || String(body.status).toLowerCase() !== 'success';
+  }
+  if (context === 'certificate-address') return !(body?.ethereum?.address || body?.address);
+  if (context === 'valuation') return body?.code !== 0;
+  if (context === 'alipay') return String(body?.code) !== '10000';
+  if (context === 'chain' && !url.endsWith('/DynamicCertConfig')) return Number(body?.code) !== 0;
+  if (context === 'digital-contract') return !(body?.code === 200 || (url.endsWith('/receive-key') && body?.status === 'ok'));
+  if (url.includes('/contract/datacatalog/')) return body?.bizCode !== 'SUCCESS';
+  if (!body || typeof body !== 'object') return false;
+  if (body.success === false || body.ok === false || body.error ||
+      /^(failed|error|failure)$/i.test(body.status) || (body.bizCode && body.bizCode !== 'SUCCESS')) return true;
+  if (context === 'mpc') return body.code != null && body.code !== 0;
+  return body.code != null && !/^(0+|2\d\d|ok|success)$/i.test(String(body.code));
+}
 
-const redact = (value, key = '') => {
-  if (SENSITIVE_KEYS.has(String(key).toLowerCase())) return '[REDACTED]';
-  if (Buffer.isBuffer(value)) return `[Buffer ${value.length} bytes]`;
-  if (value instanceof Uint8Array) return `[Binary ${value.byteLength} bytes]`;
-  if (value && typeof value.getHeaders === 'function') return '[FormData]';
-  if (value == null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-    return value;
-  }
-  if (Array.isArray(value)) return value.slice(0, 20).map((item) => redact(item));
-  if (typeof value === 'object') {
-    const output = {};
-    Object.entries(value).slice(0, 50).forEach(([childKey, childValue]) => {
-      output[childKey] = redact(childValue, childKey);
-    });
-    return output;
-  }
-  return String(value);
-};
-
-const preview = (value) => {
-  if (value == null) return value;
-  if (typeof value === 'string') {
-    try {
-      return preview(JSON.parse(value));
-    } catch (_) {
-      return value.length > MAX_LOG_LENGTH ? `${value.slice(0, MAX_LOG_LENGTH)}...[truncated]` : value;
-    }
-  }
+function safeUrl(raw) {
   try {
-    const text = JSON.stringify(redact(value));
-    return text.length > MAX_LOG_LENGTH ? `${text.slice(0, MAX_LOG_LENGTH)}...[truncated]` : redact(value);
-  } catch (_error) {
-    return `[unserializable ${typeof value}]`;
-  }
-};
+    const url = new URL(raw);
+    return url.origin + url.pathname;
+  } catch { return String(raw || '').split(/[?#]/)[0]; }
+}
 
-const requestSummary = (options = {}) => ({
-  method: String(options.method || 'GET').toUpperCase(),
-  url: String(options.url || ''),
-  body: preview(options.body),
-});
-
-const log = (event, details = {}) => {
-  const entry = {
-    time: new Date().toISOString(),
-    ...details,
+function startCall(context, method, rawUrl, body, params) {
+  const started = Date.now();
+  const url = safeUrl(rawUrl);
+  const omitSource = context === 'classification' || url.endsWith('/fingerprint');
+  const request = omitSource ? '[source omitted]' : logger.preview(body);
+  const meta = { context, method: String(method || 'GET').toUpperCase(), url,
+    traceId: logger.current()?.traceId || randomUUID(), callId: randomUUID(),
+    ...logger.identifiers(request, params) };
+  let query;
+  try { query = Object.fromEntries(new URL(rawUrl).searchParams); } catch { /* SDK or command */ }
+  logger.write('external', 'request', { ...meta, query: logger.preview(query), body: request });
+  return ({ status, data, error, bytes, failed, contentType = '' }) => {
+    let invalidJson = false;
+    if (Buffer.isBuffer(data) || data instanceof ArrayBuffer) {
+      const buffer = Buffer.isBuffer(data) ? data : Buffer.from(data);
+      if (/json/i.test(contentType) || (status >= 400 && !buffer.includes(0))) data = buffer.toString();
+      else { bytes = buffer.length; data = undefined; }
+    }
+    if (typeof data === 'string' && (/json/i.test(contentType) || /^\s*[\[{]/.test(data))) {
+      try { data = JSON.parse(data); } catch { invalidJson = /json/i.test(contentType); }
+    }
+    let bad = Boolean(error || status >= 400 || invalidJson);
+    if (!bad) {
+      try { bad = failed ?? businessFailure(context, data, url); }
+      catch { bad = true; } // Unexpected remote field types must not interrupt the caller.
+    }
+    logger.write('external', bad ? 'error' : 'response', {
+      ...meta, ...logger.identifiers(data, data?.data), status, duration_ms: Date.now() - started, bytes,
+      reason: status >= 400 ? 'http' : error ? 'exception' : invalidJson ? 'invalid-json' : bad ? 'business' : undefined,
+      error: error && logger.errorDetails(error), body: bad ? data : logger.preview(data),
+    }, bad);
   };
+}
 
-  // Keep terminal output for live debugging and append the same structured
-  // entry to a daily file for later troubleshooting.
-  console.log(`[external][${event}]`, entry);
-  try {
-    fs.mkdirSync(LOG_DIR, { recursive: true });
-    const date = entry.time.slice(0, 10);
-    const line = JSON.stringify({ event, ...entry }) + '\n';
-    fs.appendFileSync(path.join(LOG_DIR, `external-${date}.log`), line, 'utf8');
-  } catch (error) {
-    console.error('[external][log-write-error]', {
-      directory: LOG_DIR,
-      message: error?.message || String(error),
-    });
+async function loggedFetch(url, options = {}, context = 'fetch') {
+  const finish = startCall(context, options.method, String(url), options.body);
+  let response;
+  try { response = await fetch(url, options); }
+  catch (error) { finish({ error }); throw error; }
+  const { status } = response;
+  const contentType = response.headers.get('content-type') || '';
+  const bytes = response.headers.get('content-length') || undefined;
+  // Read a separate branch. Never consume the caller's response or clone successful file streams.
+  if (!response.body) {
+    finish({ status, bytes });
+  } else if (response.ok && (/image\/|audio\/|video\/|octet-stream|zip|pdf|event-stream|text\/csv/i.test(contentType)
+      || response.headers.has('content-disposition'))) {
+    finish({ status, bytes, failed: false });
+  } else {
+    try {
+      logger.track(response.clone().text().then(
+        data => finish({ status, data, contentType }),
+        error => finish({ status, error }),
+      ));
+    } catch (error) { finish({ status, error }); }
   }
-};
+  return response;
+}
 
-const loggedFetch = async (url, options = {}, context = '') => {
-  const summary = requestSummary({ ...options, url: String(url) });
-  const startedAt = Date.now();
-  log('request', { context, ...summary });
-  try {
-    const response = await fetch(url, options);
-    log('response', {
-      context,
-      method: summary.method,
-      url: summary.url,
-      status: response.status,
-      ok: response.ok,
-      duration_ms: Date.now() - startedAt,
-    });
-    const contentType = String(response.headers.get('content-type') || '').toLowerCase();
-    if (contentType.includes('json') || contentType.includes('text')) {
-      response.clone().text()
-        .then((body) => {
-          log('response-body', {
-            context,
-            method: summary.method,
-            url: summary.url,
-            status: response.status,
-            body: preview(body),
-          });
-        })
-        .catch((error) => {
-          log('response-body-error', {
-            context,
-            url: summary.url,
-            message: error?.message || String(error),
-          });
-        });
-    }
-    return response;
-  } catch (error) {
-    log('error', {
-      context,
-      method: summary.method,
-      url: summary.url,
-      duration_ms: Date.now() - startedAt,
-      code: error?.code || error?.cause?.code,
-      message: error?.message || String(error),
-    });
-    throw error;
-  }
-};
-
-const createLoggedAxios = (context = 'axios', options = {}) => {
+function createLoggedAxios(context = 'axios', options = {}) {
   const client = axios.create(options);
-  client.interceptors.request.use((config) => {
-    config.metadata = { startedAt: Date.now() };
-    const baseURL = String(config.baseURL || '');
-    const url = new URL(String(config.url || ''), baseURL || 'http://127.0.0.1');
-    log('request', {
-      context,
-      method: String(config.method || 'GET').toUpperCase(),
-      url: url.toString(),
-      body: preview(config.data),
-    });
+  client.interceptors.request.use(config => {
+    let url = config.url;
+    try { url = client.getUri(config); } catch { /* Axios handles invalid URLs. */ }
+    config.finishExternalLog = startCall(context, config.method, url, config.data, config.params);
     return config;
   });
-  client.interceptors.response.use(
-    (response) => {
-      log('response', {
-        context,
-        method: String(response.config?.method || 'GET').toUpperCase(),
-        url: response.config?.url || response.config?.baseURL || '',
-        status: response.status,
-        ok: true,
-        duration_ms: Date.now() - (response.config?.metadata?.startedAt || Date.now()),
-        body: preview(response.data),
-      });
-      return response;
-    },
-    (error) => {
-      log('error', {
-        context,
-        method: String(error.config?.method || 'GET').toUpperCase(),
-        url: error.config?.url || error.config?.baseURL || '',
-        status: error.response?.status,
-        duration_ms: Date.now() - (error.config?.metadata?.startedAt || Date.now()),
-        code: error.code,
-        message: error.message,
-        body: preview(error.response?.data),
-      });
-      return Promise.reject(error);
-    },
-  );
+  function complete(config, response, error) {
+    const finish = config?.finishExternalLog || startCall(context, config?.method, config?.url || options.baseURL);
+    finish({ status: response?.status, data: response?.data, contentType: response?.headers?.['content-type'], error });
+  }
+  client.interceptors.response.use(response => {
+    complete(response.config, response);
+    return response;
+  }, error => {
+    complete(error.config, error.response, error);
+    return Promise.reject(error);
+  });
   return client;
-};
+}
 
-module.exports = {
-  loggedFetch,
-  createLoggedAxios,
-  preview,
-};
+module.exports = { loggedFetch, createLoggedAxios, startCall, preview: logger.preview };

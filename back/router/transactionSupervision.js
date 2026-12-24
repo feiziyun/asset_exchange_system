@@ -134,7 +134,7 @@ router.get('/overview', async (req, res) => {
       stat_date: statDate, total: Object.values(counts).reduce((sum, count) => sum + count, 0),
       finished_total: Number(finished?.count || 0), status_counts: counts });
   } catch (error) {
-    console.error('交易穿透监管统计失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).json({ message: error.message || '查询监管总览失败' });
   }
 });
@@ -157,7 +157,7 @@ router.get('/transactions', async (req, res) => {
       items: visible.map(formatRow), total: Number(count?.total || 0), has_more: hasMore,
       next_cursor: hasMore ? Buffer.from(String(visible[visible.length - 1].id)).toString('base64url') : null });
   } catch (error) {
-    console.error('交易穿透监管列表失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(error.message.startsWith('无效') ? 400 : 500).json({ message: error.message || '查询监管交易列表失败' });
   }
 });
@@ -171,7 +171,7 @@ router.get('/transactions/:identifier', async (req, res) => {
     if (!rows[0]) return res.status(404).json({ message: '交易不存在' });
     return res.json(formatRow(rows[0]));
   } catch (error) {
-    console.error('交易穿透监管详情失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).json({ message: error.message || '查询交易详情失败' });
   }
 });

@@ -8,7 +8,7 @@ const certificateService = require('../service/certificate');
 const { memoryUpload } = require('../middleware/upload');
 const db = require('../db/index');
 const { services } = require('../config/services');
-const { loggedFetch } = require('../service/httpLogger');
+const { loggedFetch, startCall } = require('../service/httpLogger');
 const tpsConfig = require('../config/tps.json');
 
 const router = express.Router();
@@ -255,15 +255,13 @@ const queryLegacyAssets = async ({ where = '1=1', params = [], orderBy = 'da.id 
 };
 
 const runTpsScript = () => new Promise((resolve, reject) => {
+  const finish = startCall('tps', 'EXEC', 'run_tps.sh');
   if (!TPS_SCRIPT_CWD || !fs.existsSync(path.join(TPS_SCRIPT_CWD, 'run_tps.sh'))) {
-    reject(new Error('TPS 脚本不存在，请检查 config/tps.json 中的 scriptDirectory'));
+    const error = new Error('TPS 脚本不存在，请检查 config/tps.json 中的 scriptDirectory');
+    finish({ error });
+    reject(error);
     return;
   }
-  console.log('[external][tps-request]', {
-    time: new Date().toISOString(),
-    command: TPS_SCRIPT_CMD,
-    cwd: TPS_SCRIPT_CWD,
-  });
   exec(
     TPS_SCRIPT_CMD,
     {
@@ -272,23 +270,14 @@ const runTpsScript = () => new Promise((resolve, reject) => {
       maxBuffer: 100 * 1024 * 1024,
     },
     (error, stdout, stderr) => {
+      const match = String(stdout || '').match(/Average\s+TPS\s*:\s*([0-9.]+)/i);
+      const invalid = !match || !Number.isFinite(Number(match[1]));
+      finish({ error, failed: invalid, data: error || invalid ? { stdout, stderr } : { tps: Number(match[1]) } });
       if (error) {
-        console.error('[external][tps-error]', {
-          time: new Date().toISOString(),
-          code: error.code,
-          message: error.message,
-          stderr: String(stderr || '').slice(0, 1200),
-        });
         reject(new Error(stderr || error.message || 'TPS 脚本执行失败'));
         return;
       }
-      console.log('[external][tps-response]', {
-        time: new Date().toISOString(),
-        stdout: String(stdout || '').slice(0, 1200),
-        stderr: String(stderr || '').slice(0, 1200),
-      });
-      const match = String(stdout || '').match(/Average\s+TPS\s*:\s*([0-9.]+)/i);
-      if (!match || !Number.isFinite(Number(match[1]))) {
+      if (invalid) {
         reject(new Error('TPS 脚本未输出有效的 Average TPS'));
         return;
       }

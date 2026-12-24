@@ -1,3 +1,4 @@
+const logger = require('./logger');
 const db = require('../db/index');
 const chainClient = require('./chainClient');
 const certificateService = require('./certificate');
@@ -141,7 +142,7 @@ const configureChainCertificate = async (certificateName, orgName) => {
   if (!clientName) {
     throw new Error('缺少上链证书名称，无法配置 GoSDK 证书');
   }
-  console.log('[asset][configureChainCertificate]', {
+  logger.system('[asset][configureChainCertificate]', {
     clientName,
     orgName: normalizedOrgName,
   });
@@ -365,7 +366,7 @@ const mintRegisterAssetOnChain = async (registerData, userId) => {
     throw new Error('默认登记证书地址为空，请重新申请证书或检查 certificate_registry.address');
   }
 
-  console.log('[asset][mintRegisterAssetOnChain] start', {
+  logger.system('[asset][mintRegisterAssetOnChain] start', {
     userId,
     tokenId,
     ownerAddress,
@@ -412,18 +413,7 @@ const mintRegisterAssetOnChain = async (registerData, userId) => {
     };
   } catch (error) {
     const normalizedReason = normalizeChainFailReason(error);
-    console.error('[asset][mintRegisterAssetOnChain] failed', {
-      tokenId,
-      ownerAddress,
-      orgName,
-      categoryName,
-      error: {
-        message: error?.message,
-        code: error?.code,
-        data: error?.data,
-        raw: error?.raw,
-      },
-    });
+    logger.failure('[asset][mintRegisterAssetOnChain] failed', error, { tokenId, orgName, categoryName });
     const wrappedError = new Error(`链上登记失败：${normalizedReason}`);
     wrappedError.code = error?.code || 'CHAIN_REGISTER_FAILED';
     wrappedError.data = error?.data;
@@ -1055,7 +1045,7 @@ exports.classifyAssetText = async (text, methodName) => {
       method_name: normalizedMethodName,
       text: normalizedText,
     }),
-  });
+  }, 'classification');
 
   const rawText = await response.text();
   let data = null;
@@ -1454,7 +1444,7 @@ exports.registerAssetOnChain = async (assetId, userId, assetData) => {
     throw new Error('默认登记证书地址为空，请重新申请证书或检查 certificate_registry.address');
   }
 
-  console.log('[asset][registerAssetOnChain] start', {
+  logger.system('[asset][registerAssetOnChain] start', {
     assetId,
     userId,
     tokenId,
@@ -1489,10 +1479,10 @@ exports.registerAssetOnChain = async (assetId, userId, assetData) => {
       ? await chainClient.enMint({ from: ownerAddress, amount: String(asset.total_qty) })
       : await chainClient.mint({ to: ownerAddress, tokenId, categoryName, metadata });
 
-    console.log('[asset][registerAssetOnChain] mint response', {
+    logger.system('[asset][registerAssetOnChain] mint response', {
       assetId,
       tokenId,
-      mintRes,
+      mintRes: logger.preview(mintRes),
     });
 
     const txHash = mintRes.txid || mintRes?.data?.tx_id || mintRes.result || '';
@@ -1524,19 +1514,7 @@ exports.registerAssetOnChain = async (assetId, userId, assetData) => {
       .filter(Boolean)
       .join(' ');
 
-    console.error('[asset][registerAssetOnChain] failed', {
-      assetId,
-      tokenId,
-      ownerAddress,
-      orgName,
-      categoryName,
-      error: {
-        message: error?.message,
-        code: error?.code,
-        data: error?.data,
-        raw: error?.raw,
-      },
-    });
+    logger.failure('[asset][registerAssetOnChain] failed', error, { tokenId, orgName, categoryName });
 
     await pool.query(
       `
@@ -1733,7 +1711,7 @@ const settleExpiredAuctions = async () => {
     try {
       await settleAuctionByPublishId(row.id);
     } catch (error) {
-      console.error('[auction] automatic settlement failed', { publishId: row.id, message: error?.message });
+      logger.failure('auction-settlement', error, { publishId: row.id });
     }
   }
 };

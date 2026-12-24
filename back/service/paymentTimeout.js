@@ -1,3 +1,4 @@
+const logger = require('./logger');
 const db = require('../db/index').promise();
 
 const PAYMENT_TIMEOUT_MINUTES = 15;
@@ -16,9 +17,9 @@ async function closeExpiredOrdersOnce() {
       const payment = await alipay.getPaymentStatus(order.order_no, order.buyer_id);
       if (payment.status === 'PAID' || payment.status === 'CANCELLED') continue;
       await asset.cancelOrder(order.order_no, order.buyer_id);
-      console.info('[alipay] unpaid order closed after timeout', { orderNo: order.order_no });
+      logger.system('order-timeout', { orderNo: order.order_no });
     } catch (error) {
-      console.error('[alipay] timed order closure failed', {
+      logger.failure('order-timeout', error, {
         orderNo: order.order_no,
         message: error?.message,
       });
@@ -32,9 +33,9 @@ function startPaymentTimeoutScheduler() {
     if (running) return;
     running = true;
     try {
-      await closeExpiredOrdersOnce();
+      await logger.run('payment-timeout', closeExpiredOrdersOnce);
     } catch (error) {
-      console.error('[alipay] payment timeout scan failed', error?.message);
+      logger.failure('payment-scan', error);
     } finally {
       running = false;
     }

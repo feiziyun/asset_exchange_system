@@ -145,7 +145,7 @@
 </template>
 
 <script lang="ts" setup>
-import axios from 'axios'
+import axios from '@/http/index.js'
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { saveAssetValuationRecord } from '@/api/asset'
@@ -336,11 +336,7 @@ const valuationCalculating = ref(false)
 const resultDialogVisible = ref(false)
 const valuationResultDetail = ref<any>(null)
 const lastValuationInputSnapshot = ref<Record<string, any> | null>(null)
-const valuationModelApiUrl =
-  import.meta.env.VITE_VALUATION_MODEL_API_URL ||
-  (typeof window !== 'undefined' && (window as any).__VALUATION_MODEL_API_URL__) ||
-  'http://10.112.191.163:8039/predict'
-
+const valuationModelApiUrl = '/asset/valuation/predict'
 const selectedValuationSection = computed(() => valuationSections.find((item) => item.method === selectedValuationMethod.value) || null)
 const isMlQwenResult = computed(() => selectedValuationMethod.value === 'ml_qwen_opensea')
 const formatNum = (value: number, digits = 2) => Number(value).toFixed(digits)
@@ -555,7 +551,7 @@ const submitValuation = async () => {
     valuationCalculating.value = true
     valuationResultDetail.value = null
     try {
-      const response = await axios.post(valuationModelApiUrl, payload)
+      const response = await axios.post(valuationModelApiUrl, payload, { timeout: 185000 })
       if (!response.data || response.data.code !== 0) {
         throw new Error(response.data?.message || '服务器模型服务返回异常')
       }

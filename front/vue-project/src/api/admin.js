@@ -21,6 +21,7 @@ export const updateUserStatus = (id, status) => {
 export const updateUserIdentity = (id, identity, auditorTarget = '') => {
   return request.patch(`/admin/users/${id}/identity`, { identity, auditor_target: auditorTarget })
 }
+export const creditBuyerWallet = (id, amount) => request.post(`/admin/users/${id}/wallet-credit`, { amount })
 
 export const getAuditNodes = () => request.get('/api/pam/nodes')
 export const getAuditNodeCredentials = () => request.get('/api/admin/nodes')

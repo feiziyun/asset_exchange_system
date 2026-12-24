@@ -3,13 +3,7 @@ const service = require('../service/delegation');
 const assetService = require('../service/asset');
 const router = express.Router();
 const sendError = (req, res, cause) => {
-  console.error('[delegation] request failed', {
-    path: req.path,
-    userId: req.auth?.id,
-    code: cause.code,
-    message: cause.message,
-    stack: cause.stack,
-  });
+  res.locals.logError = cause;
   return res.status(cause.statusCode || 500).json({ success: false, message: cause.message });
 };
 

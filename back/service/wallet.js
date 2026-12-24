@@ -33,6 +33,26 @@ async function getLedger(userId, page = 1) {
   return rows;
 }
 
+async function creditByAdmin(adminId, userId, amount) {
+  const cents = money(amount);
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [users] = await conn.query('SELECT id, identity FROM users WHERE id=? FOR UPDATE', [userId]);
+    const user = users[0];
+    if (!user) throw fail('用户不存在', 404);
+    if (user.identity !== 'buyer') throw fail('仅可为买家用户充值', 400);
+    const eventKey = `ADMIN_CREDIT:${adminId}:${crypto.randomUUID()}`;
+    await changeBalance(conn, userId, cents, eventKey, 'ADMIN_CREDIT');
+    const [updated] = await conn.query('SELECT balance FROM users WHERE id=?', [userId]);
+    await conn.commit();
+    return { user_id: Number(userId), amount: decimal(cents), balance: balanceDecimal(balanceCents(updated[0].balance)) };
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally { conn.release(); }
+}
+
 async function getOrderAmount(orderNo, userId) {
   const [rows] = await db.query('SELECT ao.deal_price,ao.buy_qty,ao.order_status,da.price_unit FROM asset_order ao JOIN digital_asset da ON da.id=ao.asset_id WHERE ao.order_no=? AND ao.buyer_id=?',
     [orderNo, userId]);
@@ -150,4 +170,4 @@ async function getRechargeStatus(outTradeNo, userId) {
 }
 
 module.exports = { getBalance, getLedger, getOrderAmount, payOrder, refundOrder, createRecharge,
-  settleRecharge, getRechargeStatus };
+  settleRecharge, getRechargeStatus, creditByAdmin };

@@ -1,5 +1,6 @@
 'use strict';
 
+const { loggedFetch } = require('../service/httpLogger');
 const crypto = require('node:crypto');
 const db = require('../db/index');
 const { services } = require('../config/services');
@@ -17,7 +18,7 @@ async function loadCatalogIds() {
     const url = new URL('/contract/datacatalog/list', services.dataCatalogBaseUrl);
     url.searchParams.set('page_size', '50');
     if (pageToken) url.searchParams.set('page_token', pageToken);
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const response = await loggedFetch(url, { signal: AbortSignal.timeout(10000) }, 'catalog-backfill');
     if (!response.ok) throw new Error(`目录查询失败：HTTP ${response.status}`);
     const body = await response.json();
     if (body?.bizCode !== 'SUCCESS') throw new Error(body?.message || '目录查询失败');

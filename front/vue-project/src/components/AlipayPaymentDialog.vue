@@ -60,6 +60,12 @@ const qrImage = ref('')
 const amount = ref('0.00')
 const status = ref('PENDING')
 const error = ref('')
+const requestErrorMessage = (cause: any) => {
+  if (!cause?.response || /network error|timeout|timed out|fetch failed/i.test(String(cause?.message || ''))) {
+    return '支付宝服务暂不可用，请联系管理员'
+  }
+  return cause.response?.data?.message || cause.message || '支付服务异常'
+}
 const remainingSeconds = ref(0)
 const countdownText = computed(() => {
   const minutes = Math.floor(remainingSeconds.value / 60)
@@ -107,7 +113,7 @@ const checkStatus = async () => {
       stopTimers()
     }
   } catch (cause) {
-    error.value = (cause as any)?.response?.data?.message || (cause as Error).message
+    error.value = requestErrorMessage(cause)
     stopPolling()
   } finally {
     checking = false
@@ -150,7 +156,7 @@ const loadPayment = async () => {
     if (remainingSeconds.value > 0) countdownTimer = setInterval(updateCountdown, 1000)
     timer = setInterval(checkStatus, 3000)
   } catch (cause) {
-    error.value = (cause as any)?.response?.data?.message || (cause as Error).message
+    error.value = requestErrorMessage(cause)
   } finally {
     loading.value = false
   }
@@ -167,7 +173,7 @@ const submitPayment = async () => {
     emit('paid')
     emit('update:modelValue', false)
   } catch (cause) {
-    error.value = (cause as any)?.response?.data?.message || (cause as Error).message
+    error.value = requestErrorMessage(cause)
   } finally { loading.value = false }
 }
 

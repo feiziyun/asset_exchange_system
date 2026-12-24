@@ -28,6 +28,7 @@ const {
 } = require('../limit/asset');
 
 router.post('/classify', expressJoi(classifyAsset_limit), assetHandler.classifyAsset);
+router.post('/valuation/predict', assetHandler.predictValuation);
 router.post('/valuation/record', expressJoi(saveValuationRecord_limit), assetHandler.saveAssetValuationRecord);
 router.get('/meta', assetHandler.getAssetMeta);
 router.post('/sub-category', expressJoi(createSubCategory_limit), assetHandler.createSubCategory);

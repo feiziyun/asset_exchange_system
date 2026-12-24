@@ -4,9 +4,11 @@ const { services } = require('./config/services');
 
 // 1. 导入express框架
 const express = require('express');
-const crypto = require('node:crypto');
+const logger = require('./service/logger');
 // 2. 创建express应用实例
 const app = express();
+app.use(require('./middleware/requestTrace'));
+process.on('uncaughtExceptionMonitor', logger.fatal);
 
 //CORS 是用来解决：浏览器“跨域请求”被拦截的问题
 const cors = require('cors');
@@ -28,24 +30,12 @@ app.use(bodyParser.urlencoded({extended:false}));//此时值只能是字符串�
 //处理json格式数据
 app.use(bodyParser.json({ verify: (req, _res, body) => { req.rawBody = body; } }))
 
-app.use('/api/pam', (req, res, next) => {
-  const traceId = crypto.randomBytes(4).toString('hex');
-  const path = req.originalUrl.split('?')[0];
-  req.auditTraceId = traceId;
-  const startedAt = Date.now();
-  console.info('[audit-entry] request', { traceId, method: req.method, path });
-  res.on('finish', () => console.info('[audit-entry] response', {
-    traceId, method: req.method, path, httpStatus: res.statusCode,
-    durationMs: Date.now() - startedAt,
-  }));
-  next();
-});
-
 //给 res 对象添加一个自定义方法 cc（可能是 custom callback 的缩写）
 app.use((req, res, next)=>{
   //status: 0成功，1失败
   //给 res 对象添加一个自定义方法 cc（可能是 custom callback 的缩写）
   res.cc = (err, status = 1)=>{
+    if (status && err instanceof Error) res.locals.logError = err;
     //返回统一格式的错误信息
     // 如果err是Error对象，提取message；否则直接用err
     res.send({
@@ -154,7 +144,7 @@ app.post('/api/alipay/notify', async (req, res) => {
     await alipayService.handleNotify(req.body || {});
     res.type('text/plain').send('success');
   } catch (error) {
-    console.error('支付宝通知处理失败:', error.message);
+    res.locals.logError = error;
     res.type('text/plain').send('fail');
   }
 });
@@ -286,6 +276,7 @@ registerMpcAuditRoutes({
 
 //对不符合joi规则的值报错  
 app.use((err, req, res, next)=>{
+  res.locals.logError = err;
   if(err instanceof Joi.ValidationError) return res.cc(err);
   if (err.name === 'UnauthorizedError') {
     if (req.originalUrl.startsWith('/api/pam/')) console.warn('[audit-entry] authentication failed', {
@@ -305,35 +296,35 @@ const PORT = Number(process.env.PORT || 3007);
 const HOST = process.env.HOST || '127.0.0.1';
 const server = app.listen(PORT, HOST, () => {
   console.log(`http://${HOST}:${PORT}`)
-  console.log('[app] server started', { pid: process.pid, node: process.version });
+  logger.system('server-started', { pid: process.pid, node: process.version, host: HOST, port: PORT });
   // stopReconcileScheduler = startReconcileScheduler();
   stopPaymentTimeoutScheduler = startPaymentTimeoutScheduler();
 })
 
 server.on('error', (error) => {
-  console.error('[app] server listen error', {
+  logger.failure('listen-error', error, {
     code: error.code,
     message: error.message,
     port: PORT,
     host: HOST,
   });
   process.exitCode = 1;
-  process.exit(1);
+  logger.flush().finally(() => process.exit(1));
 });
 
 let shuttingDown = false;
 const shutdown = (signal) => {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log('[app] shutdown signal received', { signal, pid: process.pid });
+  logger.system('shutdown', { signal, pid: process.pid });
   try {
     stopReconcileScheduler();
     stopPaymentTimeoutScheduler();
   } catch (_error) {}
 
   server.close(() => {
-    console.log('[app] server closed');
-    process.exit(0);
+    logger.system('server-closed');
+    logger.flush().finally(() => process.exit(0));
   });
 };
 

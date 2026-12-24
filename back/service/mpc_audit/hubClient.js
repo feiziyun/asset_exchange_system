@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const axios = require('axios');
+const { createLoggedAxios } = require('../httpLogger');
 
 // PAM Hub 审计中台客户端。
 //
@@ -61,7 +61,7 @@ function getHubToken() {
 function createHubClient(options = {}) {
   const baseURL = String(options.baseUrl || getHubBaseUrl()).replace(/\/+$/, '');
   const token = options.token || getHubToken();
-  return axios.create({
+  return createLoggedAxios('mpc-audit-hub', {
     baseURL,
     timeout: options.timeout || 60000,
     headers: {

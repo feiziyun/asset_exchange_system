@@ -1,3 +1,4 @@
+const logger = require('./logger');
 const db = require('../db/index');
 const chainClient = require('./chainClient');
 
@@ -425,22 +426,22 @@ const runReconciliationOnce = async (trigger = 'timer') => {
 
 const startReconcileScheduler = () => {
   if (!CONFIG.enabled) {
-    console.log('[reconcile] disabled by RECONCILE_ENABLED=0');
+    logger.system('[reconcile] disabled by RECONCILE_ENABLED=0');
     return () => {};
   }
 
   const run = async () => {
     if (running) {
-      console.log('[reconcile] previous round still running, skip this tick');
+      logger.system('[reconcile] previous round still running, skip this tick');
       return;
     }
 
     running = true;
     try {
-      const summary = await runReconciliationOnce('timer');
-      console.log('[reconcile] round summary', summary);
+      const summary = await logger.run('reconcile', () => runReconciliationOnce('timer'));
+      logger.system('[reconcile] round summary', summary);
     } catch (error) {
-      console.error('[reconcile] round failed', error?.message || error);
+      logger.failure('reconcile', error);
     } finally {
       running = false;
     }
@@ -448,7 +449,7 @@ const startReconcileScheduler = () => {
 
   run();
   timer = setInterval(run, CONFIG.intervalMs);
-  console.log('[reconcile] scheduler started', {
+  logger.system('[reconcile] scheduler started', {
     intervalMs: CONFIG.intervalMs,
     confirmDelayMinutes: CONFIG.confirmDelayMinutes,
     batchSize: CONFIG.batchSize,
@@ -459,7 +460,7 @@ const startReconcileScheduler = () => {
     if (timer) {
       clearInterval(timer);
       timer = null;
-      console.log('[reconcile] scheduler stopped');
+      logger.system('[reconcile] scheduler stopped');
     }
   };
 };

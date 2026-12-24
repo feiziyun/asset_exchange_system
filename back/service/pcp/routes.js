@@ -2,7 +2,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const os = require('os');
-const { createLoggedAxios } = require('../httpLogger');
+const { createLoggedAxios, startCall } = require('../httpLogger');
 const loggedAxios = createLoggedAxios('pcp-routes');
 const FormData = require('form-data');
 const { execFile } = require('child_process');
@@ -227,6 +227,7 @@ async function runPreDecryptHelper({ encryptedZipBuffer, privateScalarHex }) {
       plainZipPath
     });
 
+  const finish = startCall('pre-helper', 'EXEC', path.basename(helperScriptPath));
   const stdoutText = await new Promise((resolve, reject) => {
     execFile(
       pythonPath,
@@ -241,6 +242,7 @@ async function runPreDecryptHelper({ encryptedZipBuffer, privateScalarHex }) {
       },
       (error, stdout, stderr) => {
         if (error) {
+          finish({ error, data: { stdout, stderr } });
           error.stdout = stdout;
           error.stderr = stderr;
           reject(error);
@@ -272,11 +274,13 @@ async function runPreDecryptHelper({ encryptedZipBuffer, privateScalarHex }) {
   try {
     parsed = JSON.parse(stdoutText);
   } catch (error) {
+    finish({ error, data: stdoutText });
     const routeError = new Error('PRE 解密 helper 返回内容非法');
     routeError.statusCode = 500;
     throw routeError;
   }
 
+  finish({ failed: !parsed?.success, data: parsed?.success ? undefined : parsed });
   if (!parsed?.success) {
     const routeError = new Error(parsed?.message || 'PRE 解密 helper 未返回结果');
     routeError.statusCode = 500;
@@ -323,6 +327,7 @@ async function runPrePublishHelper({ transactionId, buyerPublicKey, sourceArchiv
       sourceCipherZipPath
     });
 
+  const finish = startCall('pre-helper', 'EXEC', path.basename(helperScriptPath));
   const stdoutText = await new Promise((resolve, reject) => {
     execFile(
       pythonPath,
@@ -337,6 +342,7 @@ async function runPrePublishHelper({ transactionId, buyerPublicKey, sourceArchiv
       },
       (error, stdout, stderr) => {
         if (error) {
+          finish({ error, data: { stdout, stderr } });
           error.stdout = stdout;
           error.stderr = stderr;
           reject(error);
@@ -368,12 +374,15 @@ async function runPrePublishHelper({ transactionId, buyerPublicKey, sourceArchiv
   try {
     parsed = JSON.parse(stdoutText);
   } catch (error) {
+    finish({ error, data: stdoutText });
     const routeError = new Error('PRE publish helper 返回内容非法');
     routeError.statusCode = 500;
     throw routeError;
   }
 
-  if (!parsed?.success || !parsed?.sourcePublicKey || !parsed?.reencryptionKey) {
+  const failed = !parsed?.success || !parsed?.sourcePublicKey || !parsed?.reencryptionKey;
+  finish({ failed, data: failed ? parsed : undefined });
+  if (failed) {
     const routeError = new Error(parsed?.message || 'PRE publish helper 未返回结果');
     routeError.statusCode = 500;
     throw routeError;

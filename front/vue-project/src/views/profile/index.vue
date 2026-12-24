@@ -190,7 +190,7 @@
             <template #default="scope">{{ formatDateTime(scope.row.created_at) }}</template>
           </el-table-column>
           <el-table-column label="类型" min-width="85">
-            <template #default="scope">{{ ({ RECHARGE: '充值', PAY: '支付', REFUND: '退款' } as Record<string, string>)[scope.row.event_type] || scope.row.event_type }}</template>
+            <template #default="scope">{{ ({ RECHARGE: '支付宝充值', ADMIN_CREDIT: '管理员充值', PAY: '支付', REFUND: '退款' } as Record<string, string>)[scope.row.event_type] || scope.row.event_type }}</template>
           </el-table-column>
           <el-table-column prop="amount" label="金额（元）" min-width="90" />
           <el-table-column prop="balance_after" label="余额（元）" min-width="90" />
@@ -283,6 +283,12 @@ const rechargeVisible = ref(false)
 const rechargeAmount = ref('')
 const rechargeQr = ref('')
 const rechargeLoading = ref(false)
+const paymentRequestError = (error: any) => {
+  if (!error?.response || /network error|timeout|timed out|fetch failed/i.test(String(error?.message || ''))) {
+    return '支付宝服务暂不可用，请联系管理员'
+  }
+  return error.response?.data?.message || error.message || '支付宝服务暂不可用，请联系管理员'
+}
 let rechargeTimer: ReturnType<typeof setInterval> | undefined
 const stopRechargePolling = () => { if (rechargeTimer) clearInterval(rechargeTimer); rechargeTimer = undefined }
 const refreshWallet = async () => {
@@ -333,9 +339,9 @@ const startRecharge = async () => {
           ElMessage.warning('充值二维码已过期')
           rechargeQr.value = ''
         }
-      } catch (error: any) { stopRechargePolling(); ElMessage.error(error?.response?.data?.message || '充值状态查询失败') }
+      } catch (error: any) { stopRechargePolling(); ElMessage.error(paymentRequestError(error)) }
     }, 3000)
-  } catch (error: any) { ElMessage.error(error?.response?.data?.message || error?.message || '充值失败') }
+  } catch (error: any) { ElMessage.error(paymentRequestError(error)) }
   finally { rechargeLoading.value = false }
 }
 watch(rechargeVisible, (visible) => { if (!visible) { stopRechargePolling(); rechargeQr.value = ''; rechargeAmount.value = '' } })
@@ -346,7 +352,7 @@ const loading = ref(false)
 const certLoading = ref(true)
 const certSubmitting = ref(false)
 const certLoadError = ref('')
-const avatarUrl = ref('https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')
+const avatarUrl = ref('/images/default-avatar.png')
 const avatarInputRef = ref<HTMLInputElement | null>(null)
 const avatarDialogVisible = ref(false)
 const avatarUploading = ref(false)

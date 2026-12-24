@@ -111,10 +111,10 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import axios from 'axios'
+import axios from '@/http/index.js'
 import { ElMessage } from 'element-plus'
 
-const SERVICE_CONTROL_BASE = import.meta.env.VITE_SERVICE_CONTROL_BASE || 'http://127.0.0.1:8001'
+const SERVICE_CONTROL_BASE = '/api/regulator/control'
 const MODEL_API_BASE = import.meta.env.VITE_MODEL_API_BASE || 'http://127.0.0.1:8000'
 const CATALOG_API_BASE = import.meta.env.VITE_CATALOG_API_BASE || 'http://127.0.0.1:8008'
 const CLASSIFIER_API_BASE = import.meta.env.VITE_CLASSIFIER_API_BASE || 'http://127.0.0.1:8007'

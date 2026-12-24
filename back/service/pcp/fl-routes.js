@@ -150,11 +150,13 @@ function extractFlNotificationPayload(body, firstDefined) {
 
 function runExecFile(file, args, options = {}) {
   return new Promise((resolve, reject) => {
+    const finish = require('../httpLogger').startCall('fl-archive', 'EXEC', file);
     execFile(file, args, {
       maxBuffer: 10 * 1024 * 1024,
       encoding: 'buffer',
       cwd: options.cwd || undefined
     }, (error, stdout, stderr) => {
+      finish({ error, data: error ? String(stderr || '') : undefined, bytes: stdout?.length });
       if (error) {
         error.stdout = stdout;
         error.stderr = stderr;

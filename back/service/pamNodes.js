@@ -1,3 +1,4 @@
+const { loggedFetch } = require('./httpLogger');
 const crypto = require('node:crypto');
 const db = require('../db/index');
 const auditConfig = require('../config/audit.json');
@@ -10,10 +11,10 @@ const hubToken = auditIntegration.token;
 
 async function hubFetch(pathname) {
   if (!hubApiBase || !hubToken) throw new Error('审计平台接口未配置');
-  const response = await fetch(new URL(pathname, `${hubApiBase.replace(/\/$/, '')}/`), {
+  const response = await loggedFetch(new URL(pathname, `${hubApiBase.replace(/\/$/, '')}/`), {
     headers: { 'X-Integration-Token': hubToken },
     signal: AbortSignal.timeout(8000),
-  });
+  }, 'hub-directory');
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.detail || result.message || `审计平台请求失败: HTTP ${response.status}`);
   return result;

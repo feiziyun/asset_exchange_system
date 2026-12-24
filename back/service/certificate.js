@@ -197,7 +197,7 @@ exports.generateCertificate = async (clientNumber) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ client_number: clientNumber, org: forceDefaultOrgCode() }),
       signal: AbortSignal.timeout(services.certGenerateTimeoutMs),
-    });
+    }, 'certificate-generate');
   } catch (error) {
     throw new Error(describeFetchError('证书生成服务', generateUrl, error));
   }
@@ -489,7 +489,7 @@ const postCa = async (endpoint, body, raw = false) => {
     body,
     signal: AbortSignal.timeout(endpoint.endsWith('/querycerts')
       ? services.certCaQueryTimeoutMs : services.certCaRenewTimeoutMs),
-  });
+  }, 'certificate-ca');
   const text = await response.text();
   if (!response.ok) throw new Error(`CA 请求失败：${text || response.status}`);
   return raw ? text : JSON.parse(text);
@@ -563,7 +563,7 @@ exports.renewCertificate = async (userId, certificateName) => {
       await fs.writeFile(tls, tlsCert, { mode: 0o644 });
     } catch (error) {
       if (index < 2) throw error;
-      console.warn('同步续期证书到附加 GoSDK 目录失败:', error.message);
+      require('./logger').failure('certificate-sync', error);
     }
   }
   const expiresAt = new Date(new X509Certificate(signCert).validTo);
@@ -601,7 +601,7 @@ exports.resolveOwnerAddressByCertificate = async (
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cert_path: signCertPath }),
       signal: AbortSignal.timeout(services.certAddressTimeoutMs),
-    });
+    }, 'certificate-address');
   } catch (error) {
     if (registryCert?.address) {
       return {

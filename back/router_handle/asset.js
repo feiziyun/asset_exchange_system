@@ -86,6 +86,23 @@ exports.classifyAsset = async (req, res) => {
   }
 };
 
+exports.predictValuation = async (req, res) => {
+  const { services } = require('../config/services');
+  const { loggedFetch } = require('../service/httpLogger');
+  try {
+    const response = await loggedFetch(services.valuationModelUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(req.body), signal: AbortSignal.timeout(180000),
+    }, 'valuation');
+    const text = await response.text();
+    // Upstream authentication errors must not invalidate the trading session.
+    res.status(response.status === 401 ? 502 : response.status).type('application/json').send(text);
+  } catch (error) {
+    res.locals.logError = error;
+    res.status(502).json({ message: '估值模型服务连接失败' });
+  }
+};
+
 exports.saveAssetValuationRecord = async (req, res) => {
   try {
     const userId = req.auth?.id || null;
@@ -147,6 +164,7 @@ exports.registerAsset = async (req, res) => {
     };
 
     const result = await assetService.createAsset(data, userId, req.auth?.identity || '');
+    require('../service/logger').system('asset-registered', { assetId: result.assetId });
     const chainResult = result.chain || {};
     let catalogPublish;
     try {
@@ -158,7 +176,7 @@ exports.registerAsset = async (req, res) => {
         userId,
       });
     } catch (error) {
-      console.error('[asset][catalog-publish] failed', { assetId: result.assetId, message: error.message });
+      require('../service/logger').failure('catalog-publish', error, { assetId: result.assetId });
       catalogPublish = { success: false, message: error.message || '目录发布失败' };
     }
     return res.send({
@@ -232,12 +250,6 @@ exports.listMyAsset = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error('[asset/my/list] request failed', {
-      userId: req.auth?.id,
-      code: error.code,
-      message: error.message,
-      stack: error.stack,
-    });
     return res.cc(error);
   }
 };

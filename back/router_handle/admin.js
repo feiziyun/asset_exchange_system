@@ -32,7 +32,7 @@ exports.listAdminAssets = async (req, res) => {
       COALESCE(SUM(status = 0), 0) AS offline FROM digital_asset`);
     return res.send({ status: 0, data: { list, total: Number(count.total), stats } });
   } catch (error) {
-    console.error('管理员资产列表失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).send({ status: 1, message: error.message });
   }
 };
@@ -72,7 +72,7 @@ exports.listAdminOrders = async (req, res) => {
       COALESCE(SUM(order_status IN (4, 6)), 0) AS cancelled FROM asset_order`);
     return res.send({ status: 0, data: { list, total: Number(count.total), stats } });
   } catch (error) {
-    console.error('管理员订单列表失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).send({ status: 1, message: error.message });
   }
 };
@@ -93,7 +93,7 @@ exports.getAuditNodes = async (_req, res) => {
     const nodes = await pamNodes.fetchNodes(true);
     return res.send({ status: 0, data: { nodes } });
   } catch (error) {
-    console.error('获取审计节点目录失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(502).send({ status: 1, message: error.message || '获取审计节点目录失败' });
   }
 };
@@ -113,7 +113,7 @@ exports.getAuditNodeCredentials = async (req, res) => {
       ? res.json({ nodes: resultNodes })
       : res.send({ status: 0, data: { nodes: resultNodes } });
   } catch (error) {
-    console.error('获取审计节点凭据状态失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(502).send({ status: 1, message: error.message || '获取审计节点失败' });
   }
 };
@@ -143,7 +143,7 @@ exports.saveAuditNodeCredentials = async (req, res) => {
       ? res.json({ success: true, message: '节点凭据已保存' })
       : res.send({ status: 0, message: '节点凭据已保存' });
   } catch (error) {
-    console.error('保存审计节点凭据失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).send({ status: 1, message: error.message || '保存节点凭据失败' });
   }
 };
@@ -259,7 +259,7 @@ exports.getUserList = async (req, res) => {
     const auditorTargetReady = Number(column.total) > 0;
     const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const [[count]] = await pool.query(`SELECT COUNT(*) AS total FROM users ${filter}`, args);
-    const [list] = await pool.query(`SELECT id, account, name, identity,
+    const [list] = await pool.query(`SELECT id, account, name, identity, balance,
       ${auditorTargetReady ? 'auditor_target' : 'NULL AS auditor_target'},
       department, sex, email, status, create_time, update_time
       FROM users ${filter} ORDER BY create_time DESC, id DESC LIMIT ? OFFSET ?`,
@@ -274,7 +274,7 @@ exports.getUserList = async (req, res) => {
       list, total: Number(count.total), stats, auditorTargetReady,
     } });
   } catch (error) {
-    console.error('管理员用户列表失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).send({ status: 1, message: error.message });
   }
 };
@@ -308,7 +308,7 @@ exports.updateUserIdentity = async (req, res) => {
       });
     }
   } catch (error) {
-    console.error('检查审计入口字段失败:', error);
+    if (res.locals) res.locals.logError = error;
     return res.status(500).send({ status: 1, message: '检查审计入口数据库字段失败' });
   }
 
@@ -316,7 +316,7 @@ exports.updateUserIdentity = async (req, res) => {
   const checkSql = 'SELECT id, identity FROM users WHERE id = ? LIMIT 1';
   db.query(checkSql, [id], (err, results) => {
     if (err) {
-      console.error('查询待修改身份的用户失败:', err);
+      if (res.locals) res.locals.logError = err;
       return res.status(500).send({ status: 1, message: '查询用户失败' });
     }
     if (results.length !== 1) {
@@ -337,7 +337,7 @@ exports.updateUserIdentity = async (req, res) => {
     const updateSql = 'UPDATE users SET identity = ?, auditor_target = ?, update_time = NOW() WHERE id = ?';
     db.query(updateSql, [identity, auditorTarget || null, id], (updateErr, updateResults) => {
       if (updateErr) {
-        console.error('更新用户身份失败:', updateErr);
+        if (res.locals) res.locals.logError = updateErr;
         return res.status(500).send({ status: 1, message: '更新用户身份失败，请查看后端日志' });
       }
       if (updateResults.affectedRows !== 1) {

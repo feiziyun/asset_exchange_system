@@ -22,9 +22,10 @@ const {
 } = require('./hubClient');
 const store = require('./store');
 
+const logger = require('../logger');
 const log = {
-  info: (message, details) => console.info('[mpc-audit]', message, details),
-  warn: (message, details) => console.warn('[mpc-audit]', message, details)
+  info: (message, details) => logger.system(message, details),
+  warn: (message, details) => logger.failure(message, details.err, { transaction_id: details.transaction_id, event_id: details.event_id })
 };
 
 function formatError(error) {

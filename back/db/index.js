@@ -12,4 +12,5 @@ const db = mysql.createPool({
 })
 
 //对外暴露
+require('./logErrors')(db);
 module.exports = db;

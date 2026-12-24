@@ -1,3 +1,5 @@
+const logger = require('../service/logger');
+const { loggedFetch } = require('../service/httpLogger');
 const jwt = require('jsonwebtoken');
 const crypto = require('node:crypto');
 const jwtConfig = require('../jwt_config');
@@ -11,12 +13,11 @@ const HUB_INTEGRATION_TOKEN = auditIntegration.token;
 const hubTickets = new Map();
 
 const allowedIdentity = (identity) => identity === 'auditor' || identity === 'admin';
-const auditLog = (req, stage, details = {}) => console.info('[audit-entry]', {
+const auditLog = (req, stage, details = {}) => logger.system('audit-entry', {
   traceId: req.auditTraceId, stage, userId: req.auth?.id, ...details,
 });
-const auditError = (req, stage, error) => console.error('[audit-entry]', {
+const auditError = (req, stage, error) => logger.failure('audit-entry', error, {
   traceId: req.auditTraceId, stage, userId: req.auth?.id,
-  error: error instanceof Error ? error.message : String(error),
 });
 
 const sendEntryError = (req, res, status, message) => {
@@ -33,7 +34,7 @@ const hubApiFetch = async (pathname, options = {}, req) => {
   const url = new URL(pathname, `${HUB_API_BASE_URL.replace(/\/$/, '')}/`);
   const startedAt = Date.now();
   if (req) auditLog(req, 'hub-request', { path: pathname });
-  const response = await fetch(url, {
+  const response = await loggedFetch(url, {
     method: options.method || 'GET',
     signal: AbortSignal.timeout(8000),
     headers: {
@@ -41,7 +42,7 @@ const hubApiFetch = async (pathname, options = {}, req) => {
       ...(options.body ? { 'content-type': 'application/json' } : {}),
     },
     body: options.body,
-  });
+  }, 'hub-launch');
   const result = await response.json().catch(() => ({}));
   if (req) auditLog(req, 'hub-response', {
     path: pathname, httpStatus: response.status, durationMs: Date.now() - startedAt,

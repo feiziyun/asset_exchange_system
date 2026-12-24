@@ -50,6 +50,8 @@ const services = {
     process.env.CERT_ADDR_BASE_URL ||
     buildLocalUrl(process.env.CERT_ADDR_PORT || 9092),
 
+  valuationModelUrl: process.env.VALUATION_MODEL_API_URL || 'http://10.112.191.163:8039/predict',
+
   classificationBaseUrl:
     process.env.CLASSIFICATION_SERVICE_BASE_URL ||
     buildLocalUrl(process.env.CLASSIFICATION_SERVICE_PORT || 8007),
