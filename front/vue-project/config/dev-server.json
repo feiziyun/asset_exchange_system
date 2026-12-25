@@ -1,0 +1,8 @@
+{
+  "host": "0.0.0.0",
+  "port": 8082,
+  "httpsEnabled": true,
+  "sslKeyPath": "/home/super/ssl/server.key",
+  "sslCertPath": "/home/super/ssl/server.crt",
+  "backendBaseUrl": "http://127.0.0.1:3007"
+}

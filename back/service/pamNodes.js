@@ -6,7 +6,7 @@ const auditIntegration = require('../config/auditIntegration');
 const { credentialKey } = require('./pamCredentialKey');
 
 const pool = db.promise();
-const hubApiBase = auditConfig.hubApiBaseUrl || process.env.HUB_API_BASE_URL || '';
+const hubApiBase = auditConfig.hubApiBaseUrl || '';
 const hubToken = auditIntegration.token;
 
 async function hubFetch(pathname) {

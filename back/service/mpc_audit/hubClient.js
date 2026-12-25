@@ -6,10 +6,7 @@ const { createLoggedAxios } = require('../httpLogger');
 
 // PAM Hub 审计中台客户端。
 //
-// 认证使用 Hub 的 PCC 服务凭据（Header: X-PCC-Token）。凭据来源优先级：
-//   1. process.env.PCC_AUDIT_TOKEN
-//   2. process.env.PCC_AUDIT_TOKEN_FILE
-//   3. back/config/mpcAudit.local.json（部署配置，不提交）
+// 认证使用 back/config/mpcAudit.local.json 中的 Hub PCC 服务凭据。
 function readTokenFile(filePath) {
   try {
     return fs.readFileSync(filePath, 'utf8').trim();
@@ -25,8 +22,6 @@ function getHubBaseUrl() {
   }
   return String(
     local.hubApiBaseUrl ||
-    process.env.PCC_HUB_BASE_URL ||
-    process.env.HUB_API_BASE_URL ||
     'http://127.0.0.1:18140'
   ).replace(/\/+$/, '');
 }
@@ -37,22 +32,14 @@ function getHubToken() {
     if (error.code !== 'MODULE_NOT_FOUND') throw error;
   }
   if (local.pccAuditToken) return String(local.pccAuditToken).trim();
-  const envToken = String(process.env.PCC_AUDIT_TOKEN || '').trim();
-  if (envToken) {
-    return envToken;
-  }
-
-  const tokenFile = String(
-    process.env.PCC_AUDIT_TOKEN_FILE ||
-    path.join(__dirname, '..', '..', '.pcc-audit-token')
-  ).trim();
+  const tokenFile = path.join(__dirname, '..', '..', '.pcc-audit-token');
   const fileToken = readTokenFile(tokenFile);
   if (fileToken) {
     return fileToken;
   }
 
   const error = new Error(
-    'PCC_AUDIT_TOKEN 未配置：请在 back/config/mpcAudit.local.json 配置 pccAuditToken'
+    'Hub PCC 服务凭据未配置：请在 back/config/mpcAudit.local.json 配置 pccAuditToken'
   );
   error.statusCode = 503;
   throw error;

@@ -25,4 +25,4 @@
 - `GET /api/privacy/mpc-audit/status?transactionId=...&refresh=1`：买卖双方查询共识。
 - `GET /api/privacy/mpc-audit/result?transactionId=...`：买卖双方查询结果；前端在审计通过后展示。
 
-默认提交前 20 条样本供 Hub 核验，本地结果仍计算全部样本。这与 PCP 默认行为一致；如需全量核验，可按原型通过 `MPC_AUDIT_MAX_SAMPLES=0` 设置。上线前应使用真实交易、CSV 和 Hub 节点完成联调。
+默认提交前 20 条样本供 Hub 核验，本地结果仍计算全部样本。这与 PCP 默认行为一致；如需全量核验，将 `back/config/mpc.json` 中的 `auditMaxSamples` 改为 `0`。上线前应使用真实交易、CSV 和 Hub 节点完成联调。

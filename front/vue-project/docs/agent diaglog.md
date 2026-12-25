@@ -3366,7 +3366,7 @@ Read [](file:///Users/feiziyun/Downloads/bupt/front/vue-project/docs/reconcile-i
 
 我再补充精确行号位置（可直接点开修改），然后给你一个最短执行清单。
 
-Searched for text `enabled: process.env.RECONCILE_ENABLED !== '0'` (`**/back/service/reconcile.js`), 1 result
+Searched for reconciliation scheduler configuration in `back/service/reconcile.js`, 1 result
 
 Searched for regex `startReconcileScheduler\(\);` (`**/back/app.js`), no results
 

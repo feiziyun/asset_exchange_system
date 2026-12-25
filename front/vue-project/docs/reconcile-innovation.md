@@ -16,17 +16,9 @@
 
 ## 2. 如何先关闭 reconcile 服务（两种方式）
 
-## 2.1 推荐方式：用环境变量关闭（无需改代码）
+## 2.1 配置文件方式
 
-在启动后端前设置：
-
-- `RECONCILE_ENABLED=0`
-
-原理：
-
-- 在 `back/service/reconcile.js` 里：
-  - `enabled: process.env.RECONCILE_ENABLED !== '0'`
-- 该值为 `0` 时，调度器直接不启动。
+将 `back/config/reconcile.json` 中的 `enabled` 改为 `false`，调度器就不会启动。间隔、批量大小和重试规则也在该文件中配置。
 
 ## 2.2 代码方式：临时注释启动入口
 

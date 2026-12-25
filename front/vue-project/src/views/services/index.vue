@@ -113,15 +113,14 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import axios from '@/http/index.js'
 import { ElMessage } from 'element-plus'
+import runtimeConfig from '@/config/runtime.js'
 
 const SERVICE_CONTROL_BASE = '/api/regulator/control'
-const MODEL_API_BASE = import.meta.env.VITE_MODEL_API_BASE || 'http://127.0.0.1:8000'
-const CATALOG_API_BASE = import.meta.env.VITE_CATALOG_API_BASE || 'http://127.0.0.1:8008'
-const CLASSIFIER_API_BASE = import.meta.env.VITE_CLASSIFIER_API_BASE || 'http://127.0.0.1:8007'
-const VALUATION_API_BASE = import.meta.env.VITE_VALUATION_API_BASE || 'http://127.0.0.1:3001'
-const FOUNDATION_ENDPOINT =
-  import.meta.env.VITE_FOUNDATION_ENDPOINT ||
-  '3000 / 8080 / 8090-8091 / 8848-8849 / 9081 / 9092'
+const MODEL_API_BASE = runtimeConfig.modelApiBaseUrl
+const CATALOG_API_BASE = runtimeConfig.catalogApiBaseUrl
+const CLASSIFIER_API_BASE = runtimeConfig.classifierApiBaseUrl
+const VALUATION_API_BASE = runtimeConfig.valuationApiBaseUrl
+const FOUNDATION_ENDPOINT = runtimeConfig.foundationEndpoint
 const REQUEST_TIMEOUT = 30000
 const ACTION_TIMEOUT = 120000
 const POLL_INTERVAL_MS = 5000

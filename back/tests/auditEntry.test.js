@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
-process.env.HUB_INTEGRATION_TOKEN = 'test-integration-token';
+require('../config/auditIntegration').token = 'test-integration-token';
 const pamNodes = require('../service/pamNodes');
 const handlers = require('../router_handle/audit');
 const adminHandlers = require('../router_handle/admin');

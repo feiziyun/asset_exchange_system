@@ -10,7 +10,9 @@ import zipfile
 
 
 def main() -> None:
-    pcc_root = "/home/super/tr/pcc-engine"
+    if len(sys.argv) < 2:
+        raise SystemExit("请提供 PCC PRE 引擎目录路径")
+    pcc_root = sys.argv[1]
     if pcc_root not in sys.path:
         sys.path.insert(0, pcc_root)
 

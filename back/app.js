@@ -1,5 +1,3 @@
-const { loadEnvFile } = require('./config/loadEnv');
-loadEnvFile();
 const { services } = require('./config/services');
 
 // 1. 导入express框架
@@ -292,8 +290,7 @@ app.use((err, req, res, next)=>{
 // 绑定侦听主机端口
 let stopReconcileScheduler = () => {};
 let stopPaymentTimeoutScheduler = () => {};
-const PORT = Number(process.env.PORT || 3007);
-const HOST = process.env.HOST || '127.0.0.1';
+const { port: PORT, host: HOST } = require('./config/server.json');
 const server = app.listen(PORT, HOST, () => {
   console.log(`http://${HOST}:${PORT}`)
   logger.system('server-started', { pid: process.pid, node: process.version, host: HOST, port: PORT });

@@ -1,18 +1,9 @@
 const logger = require('./logger');
 const db = require('../db/index');
 const chainClient = require('./chainClient');
+const CONFIG = require('../config/reconcile.json');
 
 const pool = db.promise();
-
-const CONFIG = {
-  enabled: process.env.RECONCILE_ENABLED !== '0',
-  intervalMs: Number(process.env.RECONCILE_INTERVAL_MS || 120000),
-  confirmDelayMinutes: Number(process.env.RECONCILE_CONFIRM_DELAY_MINUTES || 3),
-  batchSize: Number(process.env.RECONCILE_BATCH_SIZE || 50),
-  maxRetry: Number(process.env.RECONCILE_MAX_RETRY || 8),
-  baseBackoffMinutes: Number(process.env.RECONCILE_BACKOFF_BASE_MINUTES || 2),
-  maxBackoffMinutes: Number(process.env.RECONCILE_MAX_BACKOFF_MINUTES || 360),
-};
 
 let timer = null;
 let running = false;

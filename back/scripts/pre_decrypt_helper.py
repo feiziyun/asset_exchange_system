@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import sys
 import zipfile
 
@@ -41,7 +40,9 @@ def _build_plain_zip(entries: dict[str, bytes]) -> bytes:
 
 
 def main() -> None:
-    pcc_root = os.environ.get("PCC_PRE_ROOT", "/home/super/tr/pcc-engine")
+    if len(sys.argv) < 2:
+        _fail("请提供 PCC PRE 引擎目录路径")
+    pcc_root = sys.argv[1]
     if pcc_root not in sys.path:
         sys.path.insert(0, pcc_root)
 

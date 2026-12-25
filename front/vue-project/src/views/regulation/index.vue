@@ -427,10 +427,11 @@ import axios from '@/http/index.js'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import runtimeConfig from '@/config/runtime.js'
 
 const MODEL_API_BASE = '/api/regulator/model'
 const SERVICE_CONTROL_BASE = '/api/regulator/control'
-const REMOTE_AUDIT_URL = import.meta.env.VITE_REMOTE_AUDIT_URL || 'http://127.0.0.1:8081'
+const REMOTE_AUDIT_URL = runtimeConfig.remoteAuditUrl
 const POLL_INTERVAL_MS = 5000
 const GET_TIMEOUT = 30000
 const POST_TIMEOUT = 120000

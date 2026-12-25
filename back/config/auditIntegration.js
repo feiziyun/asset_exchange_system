@@ -6,6 +6,6 @@ try {
 }
 
 module.exports = {
-  token: local.hubIntegrationToken || process.env.HUB_INTEGRATION_TOKEN || '',
-  httpOrigin: local.hubLaunchHttpOrigin || process.env.HUB_LAUNCH_HTTP_ORIGIN || '',
+  token: local.hubIntegrationToken || '',
+  httpOrigin: local.hubLaunchHttpOrigin || '',
 };

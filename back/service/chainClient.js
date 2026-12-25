@@ -1,11 +1,12 @@
 const { services } = require('../config/services');
+const config = require('../config/chain.json');
 const { loggedFetch, preview } = require('./httpLogger');
 
 const CHAIN_BASE_URL = services.chainBaseUrl;
 const MINT_CHAIN_BASE_URL = services.mintChainBaseUrl || services.chainBaseUrl;
 // Axios in the reference chain flow has no request timeout. A positive override can cap it.
-const CHAIN_TIMEOUT_MS = Number(process.env.CHAIN_TIMEOUT_MS || 0);
-const CHAIN_DEBUG = process.env.CHAIN_DEBUG === '1';
+const CHAIN_TIMEOUT_MS = Number(config.timeoutMs || 0);
+const CHAIN_DEBUG = config.debug === true;
 
 const ensureFetch = () => {
   if (typeof fetch !== 'function') {

@@ -5,7 +5,7 @@ const { normalizeHeResultSyncPayload } = require('./he');
 const { normalizePreResultSyncPayload } = require('./pre');
 
 function getHeResultStorageDir() {
-  return process.env.HE_RESULT_STORAGE_DIR || path.join(__dirname, '..', '..', 'storage', 'he-results');
+  return path.join(__dirname, '..', '..', 'storage', 'he-results');
 }
 
 async function persistHeResultFile({

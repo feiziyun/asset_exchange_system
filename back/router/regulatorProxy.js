@@ -49,7 +49,7 @@ router.post('/model/api/subgraph/echarts', (req, res) => forward(req, res, confi
 // Only forward known operations to the configured control service.
 for (const service of ['model', 'foundation', 'catalog', 'classifier', 'valuation']) {
   const route = '/api/service/' + service;
-  const base = process.env.SERVICE_CONTROL_BASE_URL || config.serviceControlBaseUrl;
+  const base = config.serviceControlBaseUrl;
   router.get('/control' + route + '/status', (req, res) => forward(req, res, base, route + '/status'));
   router.post('/control' + route + '/:action', (req, res) => {
     const { action } = req.params;

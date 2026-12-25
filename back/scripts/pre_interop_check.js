@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 const { spawnSync } = require('node:child_process');
 const { webcrypto } = require('node:crypto');
+const path = require('node:path');
+const { services } = require('../config/services');
 
 if (!globalThis.crypto) {
   globalThis.crypto = webcrypto;
@@ -15,9 +17,9 @@ if (!globalThis.self) {
 const preCrypto = require('../frontend/src/utils/preCrypto');
 
 async function main() {
-  const pythonBin = process.env.PRE_INTEROP_PYTHON || 'python3';
-  const python = spawnSync(pythonBin, ['scripts/pre_interop_vector.py'], {
-    cwd: '/home/super/fqh',
+  const pythonBin = 'python3';
+  const python = spawnSync(pythonBin, [path.join(__dirname, 'pre_interop_vector.py'), services.pccPreRoot], {
+    cwd: services.preInteropProjectRoot,
     encoding: 'utf-8'
   });
 

@@ -1,7 +1,5 @@
 node_modules/
 dist/
-.env
-.env.*
 .server-start-password
 start-server-services.sh
 wjr/

@@ -7,7 +7,7 @@ const auditConfig = require('../config/audit.json');
 const auditIntegration = require('../config/auditIntegration');
 const pamNodes = require('../service/pamNodes');
 
-const HUB_API_BASE_URL = auditConfig.hubApiBaseUrl || process.env.HUB_API_BASE_URL || '';
+const HUB_API_BASE_URL = auditConfig.hubApiBaseUrl || '';
 // Hub 运维台“安全与凭据”创建的接入凭据；旧交易令牌不能用于新接口。
 const HUB_INTEGRATION_TOKEN = auditIntegration.token;
 const hubTickets = new Map();

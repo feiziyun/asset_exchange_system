@@ -24,24 +24,18 @@ const alipayConfig = require('../config/alipay');
 const loggedAxios = createLoggedAxios('asset-external');
 
 const pool = db.promise();
-const CLASSIFICATION_SERVICE_BASE_URL =
-  process.env.CLASSIFICATION_SERVICE_BASE_URL || 'http://10.112.191.163:8007';
-const LOCAL_BACK_BASE_URL =
-  process.env.LOCAL_BACK_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3007}`;
+const CLASSIFICATION_SERVICE_BASE_URL = services.classificationDirectBaseUrl;
+const LOCAL_BACK_BASE_URL = services.localBackBaseUrl;
 const localPrivacyRequest = () => ({
   headers: {
     Authorization: `Bearer ${jwt.sign({ internal: 'privacy-result' }, businessSecretKey, { expiresIn: '30s' })}`,
   },
 });
 const DATA_CATALOG_BASE_URL = services.dataCatalogBaseUrl;
-const DATA_CATALOG_PLATFORM_NAME =
-  process.env.DATA_CATALOG_PLATFORM_NAME || '数字资产交易平台';
-const DATA_CATALOG_PLATFORM_DID =
-  process.env.DATA_CATALOG_PLATFORM_DID || 'did:web:data.web';
-const DATA_CATALOG_PLATFORM_URL =
-  process.env.DATA_CATALOG_PLATFORM_URL || 'http://10.112.191.163';
-const DATA_CATALOG_ORG_DID =
-  process.env.DATA_CATALOG_ORG_DID || 'did:web:data.web';
+const DATA_CATALOG_PLATFORM_NAME = services.dataCatalogPlatformName;
+const DATA_CATALOG_PLATFORM_DID = services.dataCatalogPlatformDid;
+const DATA_CATALOG_PLATFORM_URL = services.dataCatalogPlatformPublicUrl;
+const DATA_CATALOG_ORG_DID = services.dataCatalogOrgDid;
 const OMNIPRINT_BASE = {
   text: services.omniprint.text,
   image: services.omniprint.image,

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-process.env.DIGITAL_CONTRACT_ENABLED = '1';
+require('../config/services').services.digitalContractEnabled = true;
 const service = require('../service/digitalContract');
 const sample = () => ({ expiration_time: '2099-01-01T00:00:00Z', delivery_limit: 1,
   delivery_count: 0, asset_file_hash: 'asset-data-hash', order_status: 1, pc_type: 'HE' });

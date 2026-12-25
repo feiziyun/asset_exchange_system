@@ -1,6 +1,6 @@
 # 交易系统日志
 
-默认目录为当前项目的 back/logs，由后端运行用户自动创建。可用 EXTERNAL_LOG_DIR 指定其他可写目录。容器部署时请持久化该目录。无需建表。日志可能包含业务信息，建议限制为运维人员可读。
+默认目录为当前项目的 back/logs，由后端运行用户自动创建。容器部署时请持久化该目录。无需建表。日志可能包含业务信息，建议限制为运维人员可读。
 
 每行是一条 JSON 记录，时间使用北京时间。按日分文件，超过 50 MiB 时使用同一天的 .1.log、.2.log 等续写。单条超长记录保持完整。每天首次写入时按日期清除过期文件。规则见 config/logger.js。
 
@@ -25,11 +25,11 @@ grep -F '填写请求编号' logs/{external,error,system}/*.log
 
 ## 部署
 
-前端模型估值和服务管理现在通过交易后端访问。前后端请一起更新。若部署曾自定义前端地址，请在后端 back/.env 中配置相应目标并重启后端。
+前端模型估值和服务管理现在通过交易后端访问。前后端请一起更新。服务地址在 back/config/services.js 和 back/config/regulator.json 中维护，修改后重启后端。
 
-| 原前端配置 | 新后端配置 | 默认来源 |
+| 用途 | 配置项 | 配置文件 |
 | --- | --- | --- |
-| VITE_VALUATION_MODEL_API_URL 或 window.__VALUATION_MODEL_API_URL__ | VALUATION_MODEL_API_URL | config/services.js 中的完整预测地址，含 /predict |
-| VITE_SERVICE_CONTROL_BASE | SERVICE_CONTROL_BASE_URL | config/regulator.json 中的 serviceControlBaseUrl，不含 /api/service |
+| 估值模型预测地址 | valuationModelUrl，包含 /predict | config/services.js |
+| 服务启停控制地址 | serviceControlBaseUrl，不含 /api/service | config/regulator.json |
 
 确认后端能访问目标服务。服务管理沿用监管方和管理员权限。浏览器打开独立审计系统后，独立系统内部的操作请查看其自身日志。

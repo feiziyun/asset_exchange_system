@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "intervalMs": 120000,
+  "confirmDelayMinutes": 3,
+  "batchSize": 50,
+  "maxRetry": 8,
+  "baseBackoffMinutes": 2,
+  "maxBackoffMinutes": 360
+}

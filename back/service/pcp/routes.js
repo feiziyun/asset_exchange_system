@@ -175,14 +175,7 @@ function isDeliveryExpired(transaction) {
 }
 
 function getPreDecryptPythonPath() {
-  const candidates = [
-    process.env.PRE_DECRYPT_PYTHON,
-    '/home/super/fqh/.venvs/pcc-pre-interop/bin/python',
-    '/usr/bin/python3',
-    '/usr/local/bin/python3'
-  ].filter(Boolean);
-
-  return candidates.find((candidate) => {
+  return services.preDecryptPythonCandidates.find((candidate) => {
     try {
       return fs.existsSync(candidate);
     } catch (error) {
@@ -231,13 +224,9 @@ async function runPreDecryptHelper({ encryptedZipBuffer, privateScalarHex }) {
   const stdoutText = await new Promise((resolve, reject) => {
     execFile(
       pythonPath,
-      [helperScriptPath],
+      [helperScriptPath, services.pccPreRoot],
       {
         cwd: path.resolve(__dirname, '../..'),
-        env: {
-          ...process.env,
-          PCC_PRE_ROOT: process.env.PCC_PRE_ROOT || '/home/super/tr/pcc-engine'
-        },
         maxBuffer: 1024 * 1024
       },
       (error, stdout, stderr) => {
@@ -331,13 +320,9 @@ async function runPrePublishHelper({ transactionId, buyerPublicKey, sourceArchiv
   const stdoutText = await new Promise((resolve, reject) => {
     execFile(
       pythonPath,
-      [helperScriptPath],
+      [helperScriptPath, services.pccPreRoot],
       {
         cwd: path.resolve(__dirname, '../..'),
-        env: {
-          ...process.env,
-          PCC_PRE_ROOT: process.env.PCC_PRE_ROOT || '/home/super/tr/pcc-engine'
-        },
         maxBuffer: 1024 * 1024
       },
       (error, stdout, stderr) => {
@@ -2020,7 +2005,7 @@ function registerPreRoutes({
     if (resultRole === 'he_result') {
       try {
         const response = await loggedAxios.post(
-          `http://127.0.0.1:${process.env.PORT ? Number(process.env.PORT) : 3007}/api/privacy/he/result-notify`,
+          `${services.localBackBaseUrl}/api/privacy/he/result-notify`,
           req.body
         );
         return res.status(response.status).json(response.data);
@@ -2038,7 +2023,7 @@ function registerPreRoutes({
     if (resultRole === 'pre_result') {
       try {
         const response = await loggedAxios.post(
-          `http://127.0.0.1:${process.env.PORT ? Number(process.env.PORT) : 3007}/api/privacy/pre/result-notify`,
+          `${services.localBackBaseUrl}/api/privacy/pre/result-notify`,
           req.body
         );
         return res.status(response.status).json(response.data);
@@ -2056,7 +2041,7 @@ function registerPreRoutes({
     if (resultRole && resultRole.startsWith('fl_')) {
       try {
         const response = await loggedAxios.post(
-          `http://127.0.0.1:${process.env.PORT ? Number(process.env.PORT) : 3007}/api/privacy/fl/result-notify`,
+          `${services.localBackBaseUrl}/api/privacy/fl/result-notify`,
           req.body
         );
         return res.status(response.status).json(response.data);

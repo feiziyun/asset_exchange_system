@@ -126,8 +126,9 @@ test('rotate intact records, expire only dated logs and survive write failures',
 test('valuation and service control proxies retain payloads and enforce the existing regulator role', async t => {
   t.mock.method(console, 'error', () => {});
   const { services } = require('../config/services');
+  const regulatorConfig = require('../config/regulator.json');
   const before = services.valuationModelUrl;
-  const originalControl = process.env.SERVICE_CONTROL_BASE_URL;
+  const originalControl = regulatorConfig.serviceControlBaseUrl;
   const upstream = express();
   upstream.use(express.json());
   upstream.post('/predict', (req, res) => res.json({ code: 0, payload: req.body, auth: !!req.get('Authorization') }));
@@ -141,11 +142,10 @@ test('valuation and service control proxies retain payloads and enforce the exis
   }
   const target = await listen(upstream);
   services.valuationModelUrl = target + '/predict';
-  process.env.SERVICE_CONTROL_BASE_URL = target;
+  regulatorConfig.serviceControlBaseUrl = target;
   t.after(() => {
     services.valuationModelUrl = before;
-    if (originalControl == null) delete process.env.SERVICE_CONTROL_BASE_URL;
-    else process.env.SERVICE_CONTROL_BASE_URL = originalControl;
+    regulatorConfig.serviceControlBaseUrl = originalControl;
   });
   const api = express();
   api.use(trace, express.json(), (req, res, next) => { req.auth = { identity: req.get('role') }; next(); });

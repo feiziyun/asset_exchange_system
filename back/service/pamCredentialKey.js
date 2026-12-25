@@ -6,7 +6,7 @@ const auditConfig = require('../config/audit.json');
 const keyFile = path.resolve(__dirname, '../storage/pam-node-credential.key');
 
 function credentialKey(createIfMissing = false, file = keyFile) {
-  const configured = auditConfig.nodeCredentialKey || process.env.PAM_NODE_CREDENTIAL_KEY;
+  const configured = auditConfig.nodeCredentialKey;
   if (configured) {
     if (!/^[0-9a-fA-F]{64}$/.test(configured)) {
       throw new Error('nodeCredentialKey 必须为 64 位十六进制字符串');

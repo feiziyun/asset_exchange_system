@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const mpcConfig = require('../../config/mpc.json');
 const { JOB_STATUS, TERMINAL_STATUSES } = require('./constants');
 const {
   parseCoefficient,
@@ -291,11 +292,8 @@ function registerMpcAuditRoutes({ app, upload, dbQuery }) {
 
       // Hub 当前对单次审计约 5 分钟超时；每条样本都要独立 Groth16 证明，
       // 全量 160 条会超时。默认只抽样前 20 条送审，计算结果仍覆盖全部用户。
-      // MPC_AUDIT_MAX_SAMPLES=0 表示全量送审。
-      const rawMaxSamples = process.env.MPC_AUDIT_MAX_SAMPLES;
-      const maxSamples = rawMaxSamples == null || String(rawMaxSamples).trim() === ''
-        ? 20
-        : Number(rawMaxSamples);
+      // Set auditMaxSamples to 0 in back/config/mpc.json to submit all samples.
+      const maxSamples = Number(mpcConfig.auditMaxSamples ?? 20);
       const auditSamples = Number.isInteger(maxSamples) && maxSamples > 0
         ? job.samples.slice(0, maxSamples)
         : job.samples;

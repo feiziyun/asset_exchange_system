@@ -1,0 +1,4 @@
+{
+  "taskTimeoutMs": 120000,
+  "auditMaxSamples": 20
+}

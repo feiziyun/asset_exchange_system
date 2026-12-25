@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const os = require('node:os');
 const path = require('node:path');
 
-process.env.EXTERNAL_LOG_DIR = path.join(os.tmpdir(), 'fzy-data-catalog-test-logs');
+require('../config/logger').directory = path.join(os.tmpdir(), 'fzy-data-catalog-test-logs');
 const assetService = require('../service/asset');
 const assetHandler = require('../router_handle/asset');
 

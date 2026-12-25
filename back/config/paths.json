@@ -1,0 +1,12 @@
+{
+  "pccPreRoot": "/home/super/tr/pcc-engine",
+  "preDecryptPythonCandidates": [
+    "/home/super/fqh/.venvs/pcc-pre-interop/bin/python",
+    "/usr/bin/python3",
+    "/usr/local/bin/python3"
+  ],
+  "certificateStoreRoot": "/home/super/fqh/cert-store",
+  "certificateFileRoot": "/home/super/r/GoSDK/crypto-config",
+  "certificateAdditionalSdkRoot": "/home/super/lihuihao/otherwork/mint_service/GoSDK/crypto-config",
+  "preInteropProjectRoot": "/home/super/fqh"
+}

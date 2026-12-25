@@ -1,5 +1,6 @@
 const FormData = require('form-data');
 const { services } = require('../../config/services');
+const config = require('../../config/mpc.json');
 const { createLoggedAxios } = require('../httpLogger');
 
 function getMpcTaskBaseUrl() {
@@ -8,7 +9,7 @@ function getMpcTaskBaseUrl() {
 
 function createMpcClient(options = {}) {
   const baseURL = (options.baseUrl || getMpcTaskBaseUrl()).replace(/\/+$/, '');
-  const defaultTimeout = Number(process.env.MPC_TASK_TIMEOUT_MS || 120000);
+  const defaultTimeout = Number(config.taskTimeoutMs || 120000);
   return createLoggedAxios('mpc', {
     baseURL,
     timeout: options.timeout || defaultTimeout
